@@ -1,7 +1,7 @@
 /* core.js: shared state, XML helpers, text engine, undo, autosave, selection and run tools */
 const NS={w:'http://schemas.openxmlformats.org/wordprocessingml/2006/main',a:'http://schemas.openxmlformats.org/drawingml/2006/main',p:'http://schemas.openxmlformats.org/presentationml/2006/main',s:'http://schemas.openxmlformats.org/spreadsheetml/2006/main',r:'http://schemas.openxmlformats.org/officeDocument/2006/relationships',pr:'http://schemas.openxmlformats.org/package/2006/relationships',ct:'http://schemas.openxmlformats.org/package/2006/content-types',xml:'http://www.w3.org/XML/1998/namespace',w14:'http://schemas.microsoft.com/office/word/2010/wordml',p14:'http://schemas.microsoft.com/office/powerpoint/2010/main',wp:'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing'};
-const MIME={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};
-const COL={docx:'var(--w)',xlsx:'var(--x)',pptx:'var(--p)'};
+const MIME={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};
+const COL={pdf:'var(--pdf)',docx:'var(--w)',xlsx:'var(--x)',pptx:'var(--p)'};
 const REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 
 let L='en';try{const v=localStorage.getItem('ofe-lang2');if(v&&T[v])L=v}catch(e){}
@@ -47,7 +47,7 @@ function ctDefault(ct,ext,type){if(all(ct,'ct','Default').some(o=>(at(o,'Extensi
 /* ---------- dirty tracking, change marks ---------- */
 function dirty(p){S.touched.add(p);scheduleAuto()}
 function changedList(){const out=[];for(const [p,d] of S.docs){if(p.endsWith('.rels')||p.startsWith('['))continue;for(const el of d.querySelectorAll('[ofechg]'))out.push({el,p})}return out}
-function count(){if(!S)return;const n=changedList().length;$('#countBtn').textContent=n?t('edits',{n}):t('noEdits');if($('#panel').classList.contains('open'))renderPanel()}
+function count(){if(!S)return;const n=S.kind==='pdf'?pdfCount():changedList().length;$('#countBtn').textContent=n?t('edits',{n}):t('noEdits');if($('#panel').classList.contains('open'))renderPanel()}
 function markP(p,f){if(!p.hasAttribute('ofechg')){p.setAttribute('ofeo',textOf(p,f));p.setAttribute('ofechg','1')}}
 function markEl(el,orig){if(!el.hasAttribute('ofechg')){if(orig!=null)el.setAttribute('ofeo',orig);el.setAttribute('ofechg','1')}}
 
@@ -93,16 +93,17 @@ const U={st:[],rd:[],t:0,k:''};
 function snap(paths){return [...new Set(paths)].map(p=>({p,x:S.docs.has(p)?ser(S.docs.get(p)):null}))}
 function cp(paths,key){if(!S)return;const now=Date.now();if(key&&key===U.k&&now-U.t<1500){U.t=now;return}U.st.push(snap(paths));if(U.st.length>60)U.st.shift();U.rd=[];U.t=now;U.k=key||'';updUndo()}
 async function restore(e){for(const {p,x} of e){if(x===null){S.docs.delete(p);S.touched.delete(p)}else{S.docs.set(p,parseX(x));dirty(p)}}U.k='';await rerender();updUndo()}
-async function undo(){const e=U.st.pop();if(!e)return;U.rd.push(snap(e.map(x=>x.p)));await restore(e);say('think',t('undone'))}
-async function redo(){const e=U.rd.pop();if(!e)return;U.st.push(snap(e.map(x=>x.p)));await restore(e)}
-function updUndo(){$('#undoBtn').disabled=!U.st.length;$('#redoBtn').disabled=!U.rd.length}
+async function undo(){if(S&&S.kind==='pdf')return pdfUndo();const e=U.st.pop();if(!e)return;U.rd.push(snap(e.map(x=>x.p)));await restore(e);say('think',t('undone'))}
+async function redo(){if(S&&S.kind==='pdf')return pdfRedo();const e=U.rd.pop();if(!e)return;U.st.push(snap(e.map(x=>x.p)));await restore(e)}
+function updUndo(){const st=S&&S.kind==='pdf'?PU:U;$('#undoBtn').disabled=!st.st.length;$('#redoBtn').disabled=!st.rd.length}
 
 /* ---------- autosave in this browser (IndexedDB) ---------- */
 const IDB={db:null,open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{const r=indexedDB.open('ofe',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>{this.db=r.result;res(r.result)};r.onerror=()=>rej(r.error)})},
   async op(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('s',mode);const q=fn(tx.objectStore('s'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)})},
   put(v){return this.op('readwrite',s=>s.put(v,'cur'))},get(){return this.op('readonly',s=>s.get('cur'))},del(){return this.op('readwrite',s=>s.delete('cur'))}};
-let autoT;function scheduleAuto(){clearTimeout(autoT);autoT=setTimeout(autoSave,1500)}
-async function autoSave(){if(!S||!S.touched.size)return;try{const parts={};for(const p of S.touched)if(S.docs.has(p))parts[p]=ser(S.docs.get(p));await IDB.put({name:S.name,kind:S.kind,buf:S.buf,parts,bins:Object.fromEntries(S.bins),time:Date.now()})}catch(e){}}
+let autoT;function scheduleAuto(){clearTimeout(autoT);autoT=setTimeout(autoSave,900)}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(autoT);autoSave()}});addEventListener('pagehide',()=>{clearTimeout(autoT);autoSave()});
+async function autoSave(){if(!S||!S.touched.size)return;if(S.kind==='pdf'){try{await pdfAutoSave()}catch(e){console.warn('autosave',e)}return}try{const parts={};for(const p of S.touched)if(S.docs.has(p))parts[p]=ser(S.docs.get(p));await IDB.put({name:S.name,kind:S.kind,buf:S.buf,parts,bins:Object.fromEntries(S.bins),time:Date.now()})}catch(e){}}
 
 /* ---------- selection helpers ---------- */
 let lastRange=null;

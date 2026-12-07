@@ -13,7 +13,7 @@ function describe(x){const el=x.el,ln=el.localName,w=where(x.p);
   if(ln==='si'||ln==='is')return{label:t('sharedText'),before:at(el,'ofeo'),after:siText(el)};
   if(ln==='pic'||ln==='drawing')return{label:w+' · '+t('imgChanged')};
   return{label:w+' · '+t('structChanged')}}
-function renderPanel(){const box=$('#plist');$('#tabChg').setAttribute('aria-pressed',pTab==='chg');$('#tabCmt').setAttribute('aria-pressed',pTab==='cmt');
+function renderPanel(){const box=$('#plist');if(S&&S.kind==='pdf'){$('#tabChg').setAttribute('aria-pressed','true');renderPdfPanel(box);return}$('#tabChg').setAttribute('aria-pressed',pTab==='chg');$('#tabCmt').setAttribute('aria-pressed',pTab==='cmt');
   if(pTab==='cmt'&&S.kind==='docx'){const items=[...(S.comments||new Map()).entries()];box.innerHTML=items.length?items.map(([id,c])=>'<div class="pitem" data-cmt="'+esc(id)+'"><small>'+esc(c.author)+'</small>'+esc(c.text)+'<div class="acts"><button type="button" data-cid="'+esc(id)+'">'+esc(t('cmtDel'))+'</button></div></div>').join(''):'<p class="empty">'+esc(t('noCmts'))+'</p>';return}
   PL=changedList();if(!PL.length){box.innerHTML='<p class="empty">'+esc(t('noChanges'))+'</p>';return}
   box.innerHTML=PL.map((x,i)=>{const d=describe(x);return'<div class="pitem" data-i="'+i+'"><small>'+esc(d.label)+'</small>'+(d.before!=null?'<del>'+esc(cut(d.before))+'</del> ':'')+(d.after!=null?'<ins>'+esc(cut(d.after))+'</ins>':'')+(d.rev?'<div class="acts"><button type="button" data-rev="'+i+'">'+esc(t('revertOne'))+'</button></div>':'')+'</div>'}).join('')}
