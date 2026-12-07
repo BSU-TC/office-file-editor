@@ -42,7 +42,7 @@ textarea{padding:10px 12px;min-height:90px;width:100%;resize:vertical}
 </style>
 <header class="top">
   <span class="logo" aria-hidden="true"><i style="background:var(--w)"></i><i style="background:var(--x)"></i><i style="background:var(--p)"></i></span>
-  <b data-t="appName" id="homeBtn">Office File Editor</b>
+  <b id="homeBtn">Office File Editor</b>
   <button class="lang" id="aiSetBtn" type="button" data-t="aiSettings">AI settings</button>
   <select class="lang" id="langSel" aria-label="Language"><option value="en">English</option></select>
 </header>
@@ -70,7 +70,7 @@ textarea{padding:10px 12px;min-height:90px;width:100%;resize:vertical}
 .resume p{margin:0;flex:1 1 260px}
 .sec{max-width:1240px;margin:30px auto 0}
 .sec h2{font-size:22px;margin:0 0 12px}
-.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.ckTool{grid-column:1/-1;border:2px solid var(--w)}
 .tool{background:var(--card);border-radius:18px;padding:20px;border:1px solid var(--line);display:flex;gap:16px;align-items:flex-start}
 .tool svg{flex:none}
 .tool h3{margin:0 0 4px;font-size:18px}.tool p{margin:0 0 12px;color:var(--mute);font-size:15px}
@@ -113,6 +113,8 @@ textarea{padding:10px 12px;min-height:90px;width:100%;resize:vertical}
   <div class="sec">
     <h2 data-t="toolsH">More tools</h2>
     <div class="tools">
+      <div class="tool ckTool"><svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="23" cy="23" r="15" fill="none" stroke="var(--w)" stroke-width="6"/><path d="M34 34l14 14" stroke="var(--w)" stroke-width="7" stroke-linecap="round"/><path d="M16 23l5 5 9-10" fill="none" stroke="var(--x)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><h3 data-t="chkToolH">Accessibility checker</h3><p data-t="chkToolP">Check many files at once and get a report.</p><button class="btnMain" id="openChecker" type="button" data-t="open">Open</button></div></div>
       <div class="tool"><svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect x="4" y="10" width="26" height="34" rx="4" fill="var(--w)"/><rect x="14" y="6" width="26" height="34" rx="4" fill="var(--x)"/><rect x="24" y="2" width="26" height="34" rx="4" fill="var(--p)"/><path d="M30 46h18m-6-6 6 6-6 6" stroke="var(--ink)" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
         <div><h3 data-t="batchH">Find and replace in many files</h3><p data-t="batchP">Change the same words in many files at once.</p><button class="btnMain" id="openBatch" type="button" data-t="open">Open</button></div></div>
       <div class="tool"><svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><rect x="2" y="4" width="20" height="46" rx="3" fill="var(--x)"/><path d="M6 14h12M6 24h12M6 34h12" stroke="#fff" stroke-width="3"/><rect x="30" y="4" width="22" height="20" rx="3" fill="var(--w)"/><rect x="30" y="30" width="22" height="20" rx="3" fill="var(--w)" opacity=".7"/></svg>
@@ -170,6 +172,47 @@ label.chk input{width:20px;height:20px}
   </div>
 </section>
 
+<style>
+.ckhero{background:linear-gradient(180deg,var(--navy) 0 60%,transparent 60%);padding:clamp(20px,3vw,40px) max(5vw,16px) 10px}
+.ckin{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:end}
+.ckhero h1{color:#fff;font-size:clamp(30px,4.2vw,46px);line-height:1.08;margin:0 0 8px;grid-column:1/-1;text-wrap:balance}
+.ckhero .lead{grid-column:1/-1}
+.ckdrop{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,32px);box-shadow:0 20px 50px rgba(15,25,60,.18);border:3px dashed transparent}
+.ckdrop.over{border-color:var(--sun)}
+.ckdrop .types{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}.ckdrop .types span{color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;font-size:14px}
+.ckguide{display:flex;flex-direction:column;align-items:center}.ckguide img{height:clamp(170px,19vw,230px);width:auto;filter:drop-shadow(0 14px 14px rgba(10,20,50,.25))}
+.cksum{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin:0 0 16px}
+.cksum b{flex:1 1 240px;font-size:17px}.cksum small{flex-basis:100%;color:var(--mute)}
+.cklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;align-items:start}
+.ckc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.ckc header{display:flex;gap:10px;align-items:center}.ckc .fn{flex:1;max-width:none}
+.sc{min-width:48px;text-align:center;border-radius:999px;padding:4px 10px;font-weight:800;color:#fff}.sc.good{background:#1d7a46}.sc.mid{background:#b07800}.sc.low{background:#c62828}
+.cnt{display:flex;gap:12px;margin:0;font-size:14px;font-weight:600}.cnt .e{color:#c62828}.cnt .w{color:#9a6b00}.cnt .i{color:var(--mute)}
+.ckc details{border-top:1px solid var(--line);padding-top:6px}.ckc summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.cki{list-style:none;padding:0;margin:6px 0;display:grid;gap:6px}.cki li{border-left:4px solid var(--line);padding:2px 8px;font-size:14px}.cki li span{display:block;color:var(--mute);font-size:13px}
+.cki li.ax-err{border-color:#c62828}.cki li.ax-warn{border-color:#e0a800}
+label.mk{min-height:36px;font-size:14px;align-items:flex-start;padding:3px 0}label.mk input{margin-top:2px;flex:none}
+@media(max-width:760px){.ckin{grid-template-columns:1fr}.ckguide{display:none}.ckhero{background:linear-gradient(180deg,var(--navy) 0 230px,transparent 230px)}}
+</style>
+<section id="checker" class="hide">
+  <div class="ckhero"><div class="ckin">
+    <h1 data-t="chkH1">Check your files for accessibility</h1>
+    <p class="lead" data-t="chkLead">Check files before you share them.</p>
+    <div class="ckdrop" id="ckDrop">
+      <div class="types"><span style="background:var(--w)">Word</span><span style="background:var(--p)">PowerPoint</span><span style="background:var(--x)">Excel</span><span style="background:var(--pdf)">PDF</span></div>
+      <div class="pick"><button class="btnMain" id="ckPick" type="button" data-t="chkPick">Choose files</button><span style="color:var(--mute)" data-t="chkDrop">or drop files here</span></div>
+      <p class="note" data-t="privacy">Your file is processed only in this browser and is never uploaded.</p>
+      <input type="file" id="ckFile" accept=".docx,.pptx,.xlsx,.pdf" multiple class="hide">
+    </div>
+    <div class="ckguide"><img src="img/check.webp" alt="" width="200" height="280"></div>
+  </div></div>
+  <div class="tsec" style="max-width:1140px;padding-top:20px">
+    <div class="prog hide" id="ckProg"><i></i></div><p id="ckMsg" class="axd"></p>
+    <div class="cksum hide" id="ckSum"><b id="ckSumTxt"></b><button class="ghost" id="ckHtml" type="button" data-t="chkHtml">Download report</button><button class="ghost" id="ckCsv" type="button" data-t="chkCsv">Download CSV</button><button class="ghost" id="ckClear" type="button" data-t="chkClear">Clear</button><small data-t="chkScoreNote">Automatic score.</small></div>
+    <div class="cklist" id="ckList"></div>
+  </div>
+</section>
+
 <section id="merge" class="hide">
   <div class="tsec">
     <button class="ghost backBtn" type="button" data-t="back">Back</button>
@@ -215,6 +258,7 @@ label.chk input{width:20px;height:20px}
 <section id="editor" class="hide">
   <div class="bar">
     <div class="bar1">
+      <button class="ghost hide" id="ckBack" type="button" data-t="chkBack">Back to checker</button>
       <span class="badge" id="badge">DOCX</span>
       <span class="fn" id="fnShow"></span>
       <button class="count" id="countBtn" type="button"></button>
@@ -523,6 +567,7 @@ dialog .small{color:var(--mute);font-size:13px;margin:10px 0 0}
 <script src="js/pdf.js"></script>
 <script src="js/a11y.js"></script>
 <script src="js/feedback.js"></script>
+<script src="js/checker.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

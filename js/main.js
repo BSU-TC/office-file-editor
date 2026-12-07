@@ -57,15 +57,16 @@ const fileIn=$('#file');
 $('#pickBtn').onclick=()=>fileIn.click();
 fileIn.onchange=()=>{if(fileIn.files[0])openFile(fileIn.files[0]);fileIn.value=''};
 const drop=$('#drop');
-['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(!$('#start').classList.contains('hide'))drop.classList.add('over')}));
-['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'||!e.relatedTarget)drop.classList.remove('over')}));
-document.addEventListener('drop',e=>{const fs=[...e.dataTransfer.files];if(!fs.length)return;if(!$('#batch').classList.contains('hide')){addBatchFiles(fs);return}if(!$('#merge').classList.contains('hide'))return;openFile(fs[0])});
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(!$('#start').classList.contains('hide'))drop.classList.add('over');if(!$('#checker').classList.contains('hide'))$('#ckDrop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==='drop'||!e.relatedTarget){drop.classList.remove('over');$('#ckDrop').classList.remove('over')}}));
+document.addEventListener('drop',e=>{const fs=[...e.dataTransfer.files];if(!fs.length)return;if(!$('#checker').classList.contains('hide')){ckAdd(fs);return}if(!$('#batch').classList.contains('hide')){addBatchFiles(fs);return}if(!$('#merge').classList.contains('hide'))return;openFile(fs[0])});
 async function openFile(f){const ext=(f.name.split('.').pop()||'').toLowerCase();
   if(['doc','xls','ppt'].includes(ext))return fail(t('legacy'));if(!MIME[ext])return fail(t('badType'));
   if(ext==='pdf')return loadPdf(await f.arrayBuffer(),f.name).catch(err=>{console.error(err);fail(t('broken'))});
   say('laptop',t('opening'),true);try{await load(await f.arrayBuffer(),ext,f.name);say('present',t('opened',{n:f.name}))}catch(err){console.error(err);fail(t('broken'))}}
 function fail(m){say('question',m,true)}
-function show(id){for(const s of ['start','editor','batch','merge'])$('#'+s).classList.toggle('hide',s!==id);$('#dock').classList.toggle('hide',id==='start');if(id!=='editor')$('#panel').classList.remove('open');window.scrollTo(0,0)}
+function setAppTitle(){const ck=!$('#checker').classList.contains('hide');$('#homeBtn').textContent=t(ck?'chkName':'appName');document.title=t(ck?'chkName':'appName')}
+function show(id){for(const s of ['start','editor','batch','merge','checker'])$('#'+s).classList.toggle('hide',s!==id);if(id!=='editor'&&id!=='checker'){CK.from=false;$('#ckBack').classList.add('hide')}setAppTitle();try{if(id==='checker'){if(location.hash!=='#checker')location.hash='checker'}else if(location.hash==='#checker')history.replaceState(null,'',location.pathname+location.search)}catch(e){}$('#dock').classList.toggle('hide',id==='start'||id==='checker');if(id!=='editor')$('#panel').classList.remove('open');window.scrollTo(0,0)}
 async function load(buf,kind,name,resume){
   const zip=await JSZip.loadAsync(buf.slice(0));
   for(const u of (S&&S.urls)||[])URL.revokeObjectURL(u);
@@ -142,7 +143,7 @@ $('#mGo').onclick=mGo;
 /* ---------- language and start ---------- */
 function applyLang(){document.documentElement.lang=L;$$('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$$('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));$$('[data-tt]').forEach(e=>{e.title=t(e.dataset.tt);e.setAttribute('aria-label',t(e.dataset.tt))});
   $$('#bPairs .pair').forEach(d=>{d.children[0].placeholder=t('findPh');d.children[1].placeholder=t('repPh')});bList();if(MG.tpl||MG.head.length)mChips();
-  if(S){$('#help').textContent=t('help'+S.kind[0].toUpperCase()+S.kind.slice(1));count();if(!$('#editor').classList.contains('hide'))rerender()}checkResume()}
+  if(S&&!S.headless){$('#help').textContent=t('help'+S.kind[0].toUpperCase()+S.kind.slice(1));count();if(!$('#editor').classList.contains('hide'))rerender()}setAppTitle();if(CK.res.length)ckRender();checkResume()}
 const ls=$('#langSel');ls.innerHTML=Object.entries(LANGS).map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('');ls.value=L;ls.onchange=()=>{L=ls.value;store.set('ofe-lang2',L);applyLang()};
 let resumeData=null;
 async function checkResume(){try{resumeData=await IDB.get()}catch(e){resumeData=null}const ok=resumeData&&resumeData.parts&&Object.keys(resumeData.parts).length;$('#resume').classList.toggle('hide',!ok);if(ok)$('#resumeTxt').textContent=t('resumeP',{n:resumeData.name,time:new Date(resumeData.time).toLocaleString(L)})}
@@ -165,5 +166,8 @@ $('#pdfMerge').onchange=()=>{const f=$('#pdfMerge').files[0];$('#pdfMerge').valu
   $('#sigClear').onclick=()=>ctx.clearRect(0,0,pad.width,pad.height);
   $('#sigGo').onclick=()=>{const c=trimCanvas(pad);$('#sigDlg').close();if(c)placeImage(c.toDataURL('image/png'),c.width,c.height,.3)}}
 let rsT,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(S&&S.kind==='pdf'&&Math.abs(innerWidth-lastW)>40&&!$('#editor').classList.contains('hide')){lastW=innerWidth;renderPdf()}},300)});
+bindChecker();
 applyLang();updUndo();
+if(location.hash==='#checker')show('checker');
+addEventListener('hashchange',()=>{if(location.hash==='#checker'&&$('#checker').classList.contains('hide'))show('checker')});
 window.__ofe={load,get S(){return S},undo,redo};

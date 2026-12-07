@@ -12,9 +12,15 @@ The page edits the file's own XML directly, so fonts, colours, images, charts an
 - **PDF:** click existing text to change it; add text, white-out, highlight, freehand drawing, images and signatures (drag to move, resize images); fill in form fields (text, checkboxes, dropdowns, radio buttons); rotate, reorder, duplicate or delete pages; add pages from another PDF; find and replace across pages.
 - **All formats:** undo and redo (Ctrl+Z, Ctrl+Y), a list of every change with one-click revert, find and replace, print or save as PDF, and automatic saving in the browser so you can pick up where you left off.
 
+## Accessibility Checker
+
+A separate screen for checking many files at once: https://bsu-tc.github.io/office-file-editor/checker.html (or `index.html#checker`). Drop Word, PowerPoint, Excel and PDF files to get a score and a list of automatic findings for each file, tick a hand-check list for the things software cannot judge, download a report (HTML or CSV), and open any file in the editor to fix it. It uses the same engine as the editor.
+
+Automatic checks find common problems only. They do not judge whether alt text is meaningful beyond obvious cases, reading order in PDFs, tag correctness, captions, or colour used as the only signal, so a person still needs to review each file.
+
 ## Accessibility and feedback
 
-- **Accessibility checker:** finds missing document titles, images without alt text (with an optional AI draft), missing or skipped headings, tables without header rows, low colour contrast, unclear link text, slides without titles, merged cells, and PDF title, language, tags and scanned pages. Many problems have a one-click fix. Word also gets a Paragraph style menu (Title, Heading 1 to 3).
+- **Accessibility checker:** finds missing document titles, images without alt text (with an optional AI draft), missing or skipped headings, text that looks like a heading but is not one, typed lists, meaningless alt text (file names, "image"), charts without alt text, slide titles that are not read first, tables without header rows, low colour contrast, unclear link text, slides without titles, merged cells, and PDF title, language, tags and scanned pages. Many problems have a one-click fix. Word also gets a Paragraph style menu (Title, Heading 1 to 3).
 - **Feedback mode:** a reusable comment bank (Word comments or PDF notes) and a rubric you can edit, score and insert into the document with the total.
 - **Safe PDF redaction:** pages with Redact boxes are saved as images, so the hidden words are really gone. An option in the save dialog does the same for pages whose text you changed.
 
@@ -39,6 +45,6 @@ English (default), Korean, Spanish, Chinese, Japanese, French, German and Vietna
 
 ## Files
 
-`index.html` (layout and styles), `i18n.js` (interface text), `js/` (core engine, Word, PowerPoint, Excel, PDF, accessibility, feedback, tools, main). PDF uses pdf.js and pdf-lib, loaded from cdnjs only when a PDF is opened, `img/` (guide character), favicons. It is a static site with no build step: open `index.html` locally or turn on GitHub Pages (Settings, Pages, deploy from the `main` branch).
+`index.html` (layout and styles), `i18n.js` (interface text), `js/` (core engine, Word, PowerPoint, Excel, PDF, accessibility, feedback, checker, tools, main), `checker.html` (link to the checker screen). PDF uses pdf.js and pdf-lib, loaded from cdnjs only when a PDF is opened, `img/` (guide character), favicons. It is a static site with no build step: open `index.html` locally or turn on GitHub Pages (Settings, Pages, deploy from the `main` branch).
 
 Made by Hyeonho Henry Yu, Teachers College, Ball State University. [Buy me a coffee](https://buymeacoffee.com/henryyu)
