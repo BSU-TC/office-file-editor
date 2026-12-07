@@ -12,6 +12,12 @@ The page edits the file's own XML directly, so fonts, colours, images, charts an
 - **PDF:** click existing text to change it; add text, white-out, highlight, freehand drawing, images and signatures (drag to move, resize images); fill in form fields (text, checkboxes, dropdowns, radio buttons); rotate, reorder, duplicate or delete pages; add pages from another PDF; find and replace across pages.
 - **All formats:** undo and redo (Ctrl+Z, Ctrl+Y), a list of every change with one-click revert, find and replace, print or save as PDF, and automatic saving in the browser so you can pick up where you left off.
 
+## Accessibility and feedback
+
+- **Accessibility checker:** finds missing document titles, images without alt text (with an optional AI draft), missing or skipped headings, tables without header rows, low colour contrast, unclear link text, slides without titles, merged cells, and PDF title, language, tags and scanned pages. Many problems have a one-click fix. Word also gets a Paragraph style menu (Title, Heading 1 to 3).
+- **Feedback mode:** a reusable comment bank (Word comments or PDF notes) and a rubric you can edit, score and insert into the document with the total.
+- **Safe PDF redaction:** pages with Redact boxes are saved as images, so the hidden words are really gone. An option in the save dialog does the same for pages whose text you changed.
+
 ## Tools
 
 - **Find and replace in many files:** change the same words in many files at once and download them as a zip.
@@ -24,7 +30,7 @@ English (default), Korean, Spanish, Chinese, Japanese, French, German and Vietna
 
 ## Limits
 
-- PDF text changes cover the old words with the background colour and write the new words on top. The old words remain inside the file and can still be copied, so do not use this to remove private information. Text in non-Latin scripts (for example Korean) is placed as a sharp image, so it looks right but cannot be selected. Password-protected PDFs can be viewed but not saved.
+- PDF text changes cover the old words with the background colour and write the new words on top; the old words remain inside the file unless you use Redact or the safe-save option. Redacted pages become images, so their text can no longer be selected and their links and form fields are flattened. Text in non-Latin scripts (for example Korean) is placed as a sharp image, so it looks right but cannot be selected. Password-protected PDFs can be viewed but not saved.
 
 - The on-screen view is a preview; the saved file keeps the original layout.
 - Moving paragraphs, deleting paragraphs and formatting changes are not recorded as tracked changes.
@@ -33,6 +39,6 @@ English (default), Korean, Spanish, Chinese, Japanese, French, German and Vietna
 
 ## Files
 
-`index.html` (layout and styles), `i18n.js` (interface text), `js/` (core engine, Word, PowerPoint, Excel, PDF, tools, main). PDF uses pdf.js and pdf-lib, loaded from cdnjs only when a PDF is opened, `img/` (guide character), favicons. It is a static site with no build step: open `index.html` locally or turn on GitHub Pages (Settings, Pages, deploy from the `main` branch).
+`index.html` (layout and styles), `i18n.js` (interface text), `js/` (core engine, Word, PowerPoint, Excel, PDF, accessibility, feedback, tools, main). PDF uses pdf.js and pdf-lib, loaded from cdnjs only when a PDF is opened, `img/` (guide character), favicons. It is a static site with no build step: open `index.html` locally or turn on GitHub Pages (Settings, Pages, deploy from the `main` branch).
 
 Made by Hyeonho Henry Yu, Teachers College, Ball State University. [Buy me a coffee](https://buymeacoffee.com/henryyu)

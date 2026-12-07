@@ -2,7 +2,9 @@
 
 /* ---------- changes and comments panel ---------- */
 let pTab='chg',PL=[];
-function openPanel(tab){pTab=tab||pTab;$('#panel').classList.add('open');renderPanel()}
+function placePanel(){const b=$('#editor .bar'),ed=$('#editor');$('#panel').style.top=(b&&!ed.classList.contains('hide')?Math.max(0,b.getBoundingClientRect().bottom):0)+'px'}
+addEventListener('scroll',()=>{if($('#panel').classList.contains('open'))placePanel()},{passive:true});new ResizeObserver(placePanel).observe($('#editor .bar'));
+function openPanel(tab){pTab=tab||pTab;placePanel();$('#panel').classList.add('open');renderPanel()}
 const cut=s=>s.length>140?s.slice(0,140)+'...':s;
 function where(p){if(S.kind==='docx')return p===S.main?t('body'):/header/.test(p)?t('header'):/footer/.test(p)?t('footer'):p.split('/').pop();
   if(S.kind==='pptx'&&SL){const i=SL.list.findIndex(x=>x.path===p);if(i>=0)return t('slide',{n:i+1});if(SL.notes&&SL.notes[p]!=null)return t('slide',{n:SL.notes[p]+1})+' · '+t('notes');if(p===S.main)return t('slides')}
@@ -13,7 +15,9 @@ function describe(x){const el=x.el,ln=el.localName,w=where(x.p);
   if(ln==='si'||ln==='is')return{label:t('sharedText'),before:at(el,'ofeo'),after:siText(el)};
   if(ln==='pic'||ln==='drawing')return{label:w+' · '+t('imgChanged')};
   return{label:w+' · '+t('structChanged')}}
-function renderPanel(){const box=$('#plist');if(S&&S.kind==='pdf'){$('#tabChg').setAttribute('aria-pressed','true');renderPdfPanel(box);return}$('#tabChg').setAttribute('aria-pressed',pTab==='chg');$('#tabCmt').setAttribute('aria-pressed',pTab==='cmt');
+function renderPanel(){const box=$('#plist');for(const [id,k] of [['tabChg','chg'],['tabCmt','cmt'],['tabA11y','a11y'],['tabFb','fb']])$('#'+id).setAttribute('aria-pressed',pTab===k);
+  if(pTab==='a11y'){renderA11y(box);return}if(pTab==='fb'){renderFb(box);return}
+  if(S&&S.kind==='pdf'){renderPdfPanel(box);return}$('#tabChg').setAttribute('aria-pressed',pTab==='chg');$('#tabCmt').setAttribute('aria-pressed',pTab==='cmt');
   if(pTab==='cmt'&&S.kind==='docx'){const items=[...(S.comments||new Map()).entries()];box.innerHTML=items.length?items.map(([id,c])=>'<div class="pitem" data-cmt="'+esc(id)+'"><small>'+esc(c.author)+'</small>'+esc(c.text)+'<div class="acts"><button type="button" data-cid="'+esc(id)+'">'+esc(t('cmtDel'))+'</button></div></div>').join(''):'<p class="empty">'+esc(t('noCmts'))+'</p>';return}
   PL=changedList();if(!PL.length){box.innerHTML='<p class="empty">'+esc(t('noChanges'))+'</p>';return}
   box.innerHTML=PL.map((x,i)=>{const d=describe(x);return'<div class="pitem" data-i="'+i+'"><small>'+esc(d.label)+'</small>'+(d.before!=null?'<del>'+esc(cut(d.before))+'</del> ':'')+(d.after!=null?'<ins>'+esc(cut(d.after))+'</ins>':'')+(d.rev?'<div class="acts"><button type="button" data-rev="'+i+'">'+esc(t('revertOne'))+'</button></div>':'')+'</div>'}).join('')}
@@ -96,10 +100,10 @@ async function mGo(){if(!MG.tpl||!MG.rows.length){$('#mMsg').textContent=t('mNee
 const AIC={mem:{},get(){let c={};try{c=JSON.parse(store.get('ofe-ai')||'{}')}catch(e){}return Object.assign({provider:'claude',model:'',key:''},c,this.mem)}};
 const defModel=p=>p==='gemini'?'gemini-2.5-flash':'claude-sonnet-5-5';
 function openAiDlg(){const c=AIC.get();$('#aiProv').value=c.provider;$('#aiKey').value=c.key||'';$('#aiModel').value=c.model||'';$('#aiModel').placeholder=defModel(c.provider);$('#aiRemember').checked=!AIC.mem.key&&!!c.key;$('#aiDlg').showModal()}
-async function aiCall(system,user){const c=AIC.get();if(!c.key){openAiDlg();throw new Error(t('aiNeedKey'))}const model=c.model||defModel(c.provider);let res,j;
-  if(c.provider==='gemini'){res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':c.key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}],generationConfig:{temperature:0.2}})});
+async function aiCall(system,user,imgs=[]){const c=AIC.get();if(!c.key){openAiDlg();throw new Error(t('aiNeedKey'))}const model=c.model||defModel(c.provider);let res,j;
+  if(c.provider==='gemini'){res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':c.key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[...imgs.map(i=>({inlineData:{mimeType:i.mime,data:i.b64}})),{text:user}]}],generationConfig:{temperature:0.2}})});
     j=await res.json().catch(()=>({}));if(!res.ok)throw new Error((j.error&&j.error.message)||'HTTP '+res.status);return(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(p=>p.text||'').join('')}
-  res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:8192,system,messages:[{role:'user',content:user}]})});
+  res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:8192,system,messages:[{role:'user',content:imgs.length?[...imgs.map(i=>({type:'image',source:{type:'base64',media_type:i.mime,data:i.b64}})),{type:'text',text:user}]:user}]})});
   j=await res.json().catch(()=>({}));if(!res.ok)throw new Error((j.error&&j.error.message)||'HTTP '+res.status);return(j.content||[]).map(x=>x.text||'').join('')}
 async function aiList(items,instr){const sys='You edit text that will be placed back into a Word, Excel or PowerPoint file. You receive a JSON array of strings. Return ONLY a JSON array of strings with exactly the same number of items in the same order. Never merge or split items. Keep placeholders such as {{Name}}, numbers, URLs and email addresses unchanged. No commentary and no code fences.';
   const out=await aiCall(sys,instr+'\n\n'+JSON.stringify(items));const i=out.indexOf('['),j=out.lastIndexOf(']');let arr;try{arr=JSON.parse(out.slice(i,j+1))}catch(e){throw new Error(t('aiBadReply'))}if(!Array.isArray(arr)||arr.length!==items.length)throw new Error(t('aiBadReply'));return arr.map(x=>String(x))}

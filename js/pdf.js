@@ -22,9 +22,11 @@ async function loadPdf(buf,name,resume){
   S={kind:'pdf',name,buf,docs:new Map(),touched:new Set(),bins:new Map(),media:new Map(),urls:[]};U.st=[];U.rd=[];PU.st=[];PU.rd=[];XS=null;SL=null;PDV.selOp=null;PDV.tool='edit';
   PD={docs:[buf,...((resume&&resume.extra)||[])],js:[],pages:[],ops:[],form:{},images:{},seq:1};
   for(const b of PD.docs)PD.js.push(await pdfjsLib.getDocument({data:new Uint8Array(b.slice(0))}).promise);
-  if(resume&&resume.state){const s=JSON.parse(resume.state);Object.assign(PD,{pages:s.pages,ops:s.ops,form:s.form,seq:s.seq,images:resume.images||{}})}
+  PD.meta={title:'',lang:''};PD.tagged=false;
+  try{const d=await PDFLib.PDFDocument.load(buf.slice(0),{ignoreEncryption:true,updateMetadata:false});PD.encrypted=d.isEncrypted;PD.meta.title=d.getTitle()||'';const lg=d.catalog.lookup(PDFLib.PDFName.of('Lang'));PD.meta.lang=lg&&lg.decodeText?lg.decodeText():'';PD.tagged=!!d.catalog.get(PDFLib.PDFName.of('StructTreeRoot'))}catch(e){PD.encrypted=false}
+  PD.meta0=JSON.stringify(PD.meta);
+  if(resume&&resume.state){const s=JSON.parse(resume.state);Object.assign(PD,{pages:s.pages,ops:s.ops,form:s.form,seq:s.seq,images:resume.images||{}});if(s.meta)PD.meta=s.meta}
   else PD.pages=Array.from({length:PD.js[0].numPages},(_,i)=>({id:PD.seq++,src:{d:0,i},rot:0}));
-  try{const d=await PDFLib.PDFDocument.load(buf.slice(0),{ignoreEncryption:true,updateMetadata:false});PD.encrypted=d.isEncrypted}catch(e){PD.encrypted=false}
   setupEditor('pdf',name);setTool('edit');
   await renderPdf();updUndo();count();
   say(PD.encrypted?'question':'present',PD.encrypted?t('pdfEncrypted'):t('opened',{n:name}),PD.encrypted);
@@ -96,6 +98,8 @@ function opEl(o,pg){const vp=pg._vp,sc=vp.scale,w=document.createElement('div');
   if(o.type==='text'||o.type==='img'){const [x,y]=vp.convertToViewportPoint(o.x,o.y),a=dispAngle(vp,o.x,o.y,o.rot*Math.PI/180);w.style.cssText='left:'+x+'px;top:'+y+'px;transform:rotate('+a+'rad);transform-origin:0 0;';
     if(o.type==='text'){w.innerHTML='<span class="hg" aria-hidden="true"></span>'+hx;const tx=document.createElement('div');tx.className='tx';tx.textContent=o.text;tx.style.cssText='font-size:'+(o.size*sc)+'px;color:'+o.color+';font-weight:'+(o.bold?700:400)+';font-family:'+famCss(o.fam);editable(tx);w.appendChild(tx)}
     else{w.style.width=o.w*sc+'px';w.style.height=o.h*sc+'px';w.innerHTML='<img alt="" src="'+PD.images[o.img]+'">'+hx+'<span class="hr" aria-hidden="true"></span>'}}
+  else if(o.type==='note'){const [x,y]=vp.convertToViewportPoint(o.x,o.y),a=dispAngle(vp,o.x,o.y,o.rot*Math.PI/180);w.style.cssText='left:'+x+'px;top:'+y+'px;width:'+(o.w*sc)+'px;transform:rotate('+a+'rad);transform-origin:0 0;';w.innerHTML='<span class="hg" aria-hidden="true"></span>'+hx;const tx=document.createElement('div');tx.className='tx';tx.textContent=o.text;tx.style.cssText='font-size:'+(10*sc)+'px;padding:'+(6*sc)+'px';editable(tx);w.appendChild(tx)}
+  else if(o.type==='redact'){const r=vp.convertToViewportRectangle([o.x1,o.y1,o.x2,o.y2]);w.style.cssText='left:'+Math.min(r[0],r[2])+'px;top:'+Math.min(r[1],r[3])+'px;width:'+Math.abs(r[2]-r[0])+'px;height:'+Math.abs(r[3]-r[1])+'px;background:#000';w.innerHTML=hx}
   else if(o.type==='white'||o.type==='hl'){const r=vp.convertToViewportRectangle([o.x1,o.y1,o.x2,o.y2]);w.style.cssText='left:'+Math.min(r[0],r[2])+'px;top:'+Math.min(r[1],r[3])+'px;width:'+Math.abs(r[2]-r[0])+'px;height:'+Math.abs(r[3]-r[1])+'px;background:'+o.color+(o.type==='hl'?';opacity:.4':'');w.innerHTML=hx}
   else if(o.type==='draw'){const pts=o.pts.map(p=>vp.convertToViewportPoint(p[0],p[1])),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),pad=o.w*sc+4,l=Math.min(...xs)-pad,tp=Math.min(...ys)-pad,W=Math.max(...xs)-l+pad,H=Math.max(...ys)-tp+pad;
     w.style.cssText='left:'+l+'px;top:'+tp+'px;width:'+W+'px;height:'+H+'px';w.innerHTML='<svg width="'+W+'" height="'+H+'"><polyline points="'+pts.map(p=>(p[0]-l).toFixed(1)+','+(p[1]-tp).toFixed(1)).join(' ')+'" fill="none" stroke="'+esc(o.color)+'" stroke-width="'+(o.w*sc)+'" stroke-linecap="round" stroke-linejoin="round"/></svg>'+hx}
@@ -103,14 +107,14 @@ function opEl(o,pg){const vp=pg._vp,sc=vp.scale,w=document.createElement('div');
 function redrawOverlays(){for(const pg of PD.pages)drawOverlay(pg)}
 
 /* ---------- state, undo ---------- */
-const pState=()=>JSON.stringify({pages:PD.pages.map(({id,src,rot})=>({id,src,rot})),ops:PD.ops,form:PD.form,seq:PD.seq});
+const pState=()=>JSON.stringify({pages:PD.pages.map(({id,src,rot})=>({id,src,rot})),ops:PD.ops,form:PD.form,seq:PD.seq,meta:PD.meta});
 function pcp(key){const now=Date.now();if(key&&key===PU.k&&now-PU.t<1500){PU.t=now;return}PU.st.push(pState());if(PU.st.length>80)PU.st.shift();PU.rd=[];PU.t=now;PU.k=key||'';updUndo()}
-async function pRestore(js){const old=JSON.stringify(PD.pages.map(({id,src,rot})=>({id,src,rot})));const s=JSON.parse(js);PD.ops=s.ops;PD.form=s.form;PD.seq=s.seq;
+async function pRestore(js){const old=JSON.stringify(PD.pages.map(({id,src,rot})=>({id,src,rot})));const s=JSON.parse(js);PD.ops=s.ops;PD.form=s.form;PD.seq=s.seq;if(s.meta)PD.meta=s.meta;
   if(JSON.stringify(s.pages)!==old){PD.pages=s.pages;await renderPdf()}else redrawOverlays();PU.k='';updUndo();pdfChanged()}
 async function pdfUndo(){const s=PU.st.pop();if(!s)return;PU.rd.push(pState());await pRestore(s);say('think',t('undone'))}
 async function pdfRedo(){const s=PU.rd.pop();if(!s)return;PU.st.push(pState());await pRestore(s)}
 function structChanged(){return PD.pages.length!==PD.js[0].numPages||PD.pages.some((p,i)=>p.src.d!==0||p.src.i!==i)}
-function pdfCount(){return PD?PD.ops.length+Object.keys(PD.form).length+(structChanged()||PD.pages.some(p=>p.rot)?1:0):0}
+function pdfCount(){return PD?PD.ops.length+Object.keys(PD.form).length+(structChanged()||PD.pages.some(p=>p.rot)?1:0)+(JSON.stringify(PD.meta)!==PD.meta0?1:0):0}
 function pdfChanged(){S.touched.add('pdf');countSoon();scheduleAuto()}
 async function pdfAutoSave(){await IDB.put({kind:'pdf',name:S.name,buf:PD.docs[0],extra:PD.docs.slice(1),state:pState(),images:PD.images,parts:{pdf:1},time:Date.now()})}
 
@@ -121,17 +125,17 @@ function newText(pg,x,y){const [px,py]=pg._vp.convertToPdfPoint(x,y-PDV.size*pg.
 function selectOp(id){PDV.selOp=id;$$('#view .op').forEach(e=>e.classList.toggle('sel',+e.dataset.oid===id))}
 function removeOp(id){const o=opById(id);if(!o)return;pcp();PD.ops=PD.ops.filter(x=>x.id!==id);if(PDV.selOp===id)PDV.selOp=null;drawOverlay(pgById(o.pid));pdfChanged()}
 function moveOp(o,dx,dy,vp){const [ax,ay]=vp.convertToPdfPoint(0,0),[bx,by]=vp.convertToPdfPoint(dx,dy),mx=bx-ax,my=by-ay;
-  if(o.type==='text'||o.type==='img'){o.x+=mx;o.y+=my}else if(o.type==='draw')o.pts=o.pts.map(p=>[p[0]+mx,p[1]+my]);else{o.x1+=mx;o.x2+=mx;o.y1+=my;o.y2+=my}}
+  if(o.type==='text'||o.type==='img'||o.type==='note'){o.x+=mx;o.y+=my}else if(o.type==='draw')o.pts=o.pts.map(p=>[p[0]+mx,p[1]+my]);else{o.x1+=mx;o.x2+=mx;o.y1+=my;o.y2+=my}}
 function bindPdf(){
   $('#plist').addEventListener('click',e=>{if(S&&S.kind==='pdf')pdfPanelClick(e)});
-  view.addEventListener('pointerdown',e=>{if(!S||S.kind!=='pdf')return;const ov=e.target.closest('.pov');if(!ov)return;const pg=pgById(+ov.dataset.id);if(!pg)return;PDV.cur=pg.id;
+  view.addEventListener('pointerdown',e=>{if(!S||S.kind!=='pdf')return;const ov=e.target.closest('.pov');if(!ov)return;const pg=pgById(+ov.dataset.id);if(!pg)return;PDV.cur=pg.id;{const p0=ptFrom(e,ov);PDV.lastPt={pid:pg.id,x:p0[0],y:p0[1]}}
     const hx=e.target.closest('.hx');if(hx){e.preventDefault();removeOp(+hx.closest('.op').dataset.oid);return}
     const opw=e.target.closest('.op');
     if(opw){const o=opById(+opw.dataset.oid);selectOp(o.id);if(e.target.closest('.tx'))return;e.preventDefault();const rs=e.target.closest('.hr');PDV.g={kind:rs?'resize':'move',o,pg,el:opw,x:e.clientX,y:e.clientY,w0:opw.offsetWidth,h0:opw.offsetHeight,l0:opw.offsetLeft,t0:opw.offsetTop};ov.setPointerCapture(e.pointerId);return}
     if(e.target.closest('.pl,.pf'))return;selectOp(null);
     const [x,y]=ptFrom(e,ov);
     if(PDV.tool==='text'){e.preventDefault();newText(pg,x,y);return}
-    if(PDV.tool==='white'||PDV.tool==='hl'){e.preventDefault();const d=document.createElement('div');d.className='op op-'+PDV.tool+' tmp';d.style.cssText='left:'+x+'px;top:'+y+'px;width:0;height:0;background:'+(PDV.tool==='hl'?'#ffeb3b;opacity:.4':'#ffffff;outline:1px dashed #999');ov.appendChild(d);PDV.g={kind:'rect',pg,el:d,x0:x,y0:y,ov};ov.setPointerCapture(e.pointerId);return}
+    if(PDV.tool==='white'||PDV.tool==='hl'||PDV.tool==='redact'){e.preventDefault();const d=document.createElement('div');d.className='op op-'+PDV.tool+' tmp';d.style.cssText='left:'+x+'px;top:'+y+'px;width:0;height:0;background:'+(PDV.tool==='hl'?'#ffeb3b;opacity:.4':PDV.tool==='redact'?'#000':'#ffffff;outline:1px dashed #999');ov.appendChild(d);PDV.g={kind:'rect',pg,el:d,x0:x,y0:y,ov};ov.setPointerCapture(e.pointerId);return}
     if(PDV.tool==='draw'){e.preventDefault();const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','tmpdraw');svg.setAttribute('width',pg._vp.width);svg.setAttribute('height',pg._vp.height);const pl=document.createElementNS('http://www.w3.org/2000/svg','polyline');pl.setAttribute('fill','none');pl.setAttribute('stroke',$('#fColor').value);pl.setAttribute('stroke-width',2.2*pg._vp.scale);pl.setAttribute('stroke-linecap','round');pl.setAttribute('stroke-linejoin','round');svg.appendChild(pl);ov.appendChild(svg);PDV.g={kind:'draw',pg,pl,pts:[[x,y]],ov};ov.setPointerCapture(e.pointerId)}});
   view.addEventListener('pointermove',e=>{const g=PDV.g;if(!g)return;
     if(g.kind==='move'){g.el.style.left=g.l0+(e.clientX-g.x)+'px';g.el.style.top=g.t0+(e.clientY-g.y)+'px'}
@@ -141,7 +145,7 @@ function bindPdf(){
   const end=e=>{const g=PDV.g;if(!g)return;PDV.g=null;const vp=g.pg._vp;
     if(g.kind==='move'){const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.abs(dx)+Math.abs(dy)>2){pcp();moveOp(g.o,dx,dy,vp);pdfChanged()}drawOverlay(g.pg)}
     else if(g.kind==='resize'){const f=g.el.offsetWidth/g.w0;if(Math.abs(f-1)>.01){pcp();g.o.w*=f;g.o.h*=f;pdfChanged()}drawOverlay(g.pg)}
-    else if(g.kind==='rect'){const [x,y]=ptFrom(e,g.ov);g.el.remove();if(Math.abs(x-g.x0)>3&&Math.abs(y-g.y0)>3){const [x1,y1]=vp.convertToPdfPoint(g.x0,g.y0),[x2,y2]=vp.convertToPdfPoint(x,y);pcp();PD.ops.push({id:PD.seq++,type:PDV.tool,pid:g.pg.id,x1,y1,x2,y2,color:PDV.tool==='hl'?'#ffeb3b':'#ffffff'});pdfChanged()}drawOverlay(g.pg)}
+    else if(g.kind==='rect'){const [x,y]=ptFrom(e,g.ov);g.el.remove();if(Math.abs(x-g.x0)>3&&Math.abs(y-g.y0)>3){const [x1,y1]=vp.convertToPdfPoint(g.x0,g.y0),[x2,y2]=vp.convertToPdfPoint(x,y);pcp();PD.ops.push({id:PD.seq++,type:PDV.tool,pid:g.pg.id,x1,y1,x2,y2,color:PDV.tool==='hl'?'#ffeb3b':PDV.tool==='redact'?'#000000':'#ffffff'});pdfChanged()}drawOverlay(g.pg)}
     else if(g.kind==='draw'){g.pl.parentNode.remove();if(g.pts.length>1){pcp();PD.ops.push({id:PD.seq++,type:'draw',pid:g.pg.id,pts:g.pts.map(p=>vp.convertToPdfPoint(p[0],p[1])),w:2.2,color:$('#fColor').value});pdfChanged()}drawOverlay(g.pg)}};
   view.addEventListener('pointerup',end);view.addEventListener('pointercancel',end);
   view.addEventListener('click',e=>{if(!S||S.kind!=='pdf'||PDV.tool!=='edit')return;const s=e.target.closest('.pl');if(s&&!s.isContentEditable)startLineEdit(s,e)});
@@ -189,8 +193,9 @@ function applyPdfStyle(k,v){const o=opById(PDV.selOp);if(k==='size')PDV.size=v;i
 
 /* ---------- panel ---------- */
 function renderPdfPanel(box){const items=[];const pn=id=>t('page',{n:PD.pages.findIndex(p=>p.id===id)+1});
-  for(const o of PD.ops){const lb={rep:'opRep',text:'opText',white:'opWhite',hl:'opHl',draw:'opDraw',img:'opImg'}[o.type];items.push('<div class="pitem" data-poid="'+o.id+'"><small>'+esc(pn(o.pid)+' · '+t(lb))+'</small>'+(o.type==='rep'?'<del>'+esc(cut(o.orig))+'</del> <ins>'+esc(cut(o.text))+'</ins>':o.type==='text'?'<ins>'+esc(cut(o.text))+'</ins>':'')+'<div class="acts"><button type="button" data-prm="'+o.id+'">'+esc(t('revertOne'))+'</button></div></div>')}
+  for(const o of PD.ops){const lb={rep:'opRep',text:'opText',white:'opWhite',hl:'opHl',draw:'opDraw',img:'opImg',note:'opNote',redact:'opRedact'}[o.type];items.push('<div class="pitem" data-poid="'+o.id+'"><small>'+esc(pn(o.pid)+' · '+t(lb))+'</small>'+(o.type==='rep'?'<del>'+esc(cut(o.orig))+'</del> <ins>'+esc(cut(o.text))+'</ins>':o.type==='text'||o.type==='note'?'<ins>'+esc(cut(o.text))+'</ins>':'')+'<div class="acts"><button type="button" data-prm="'+o.id+'">'+esc(t('revertOne'))+'</button></div></div>')}
   for(const [k,v] of Object.entries(PD.form))items.push('<div class="pitem"><small>'+esc(t('opForm'))+'</small>'+esc(k)+': <ins>'+esc(String(v))+'</ins><div class="acts"><button type="button" data-pfrm="'+esc(k)+'">'+esc(t('revertOne'))+'</button></div></div>');
+  if(JSON.stringify(PD.meta)!==PD.meta0)items.push('<div class="pitem"><small>'+esc(t('opMeta'))+'</small>'+esc([PD.meta.title,PD.meta.lang].filter(Boolean).join(' · '))+'</div>');
   if(structChanged()||PD.pages.some(p=>p.rot))items.push('<div class="pitem"><small>'+esc(t('structChanged'))+'</small></div>');
   box.innerHTML=items.length?items.join(''):'<p class="empty">'+esc(t('noChanges'))+'</p>';
 }
@@ -210,6 +215,7 @@ async function savePdf(o){
     let pages;if(structChanged()){for(let d=1;d<PD.docs.length;d++)if(PD.pages.some(p=>p.src.d===d))others[d]=await PDFDocument.load(PD.docs[d].slice(0),{ignoreEncryption:true});
       const orig=doc.getPages(),used=new Set(),plan=[];for(const pg of PD.pages){if(pg.src.d===0&&!used.has(pg.src.i)){used.add(pg.src.i);plan.push(orig[pg.src.i])}else{const [c]=await doc.copyPages(pg.src.d===0?doc:others[pg.src.d],[pg.src.i]);plan.push(c)}}
       for(let i=doc.getPageCount()-1;i>=0;i--)doc.removePage(i);for(const p of plan)doc.addPage(p);pages=plan}else pages=doc.getPages();
+    let flat=0;for(let k=0;k<PD.pages.length;k++){const pg=PD.pages[k],mine=PD.ops.filter(x=>x.pid===pg.id);if(!mine.some(x=>x.type==='redact')&&!(o.safe&&mine.some(x=>x.type==='rep')))continue;pages[k]=await flattenPage(doc,k,pg,mine);flat++}
     const fonts={},font=async(fam,bold)=>{const k={serif:bold?'TimesRomanBold':'TimesRoman',monospace:bold?'CourierBold':'Courier'}[fam]||(bold?'HelveticaBold':'Helvetica');return fonts[k]||(fonts[k]=await doc.embedFont(StandardFonts[k]))};
     const imgs={},embed=async id=>imgs[id]||(imgs[id]=PD.images[id].startsWith('data:image/png')?await doc.embedPng(dataBytes(PD.images[id])):await doc.embedJpg(dataBytes(PD.images[id])));
     for(let k=0;k<PD.pages.length;k++){const pg=PD.pages[k],page=pages[k];if(pg.rot)page.setRotation(degrees((page.getRotation().angle+pg.rot)%360));
@@ -218,7 +224,10 @@ async function savePdf(o){
         else if(op.type==='draw'){for(let i=1;i<op.pts.length;i++)page.drawLine({start:{x:op.pts[i-1][0],y:op.pts[i-1][1]},end:{x:op.pts[i][0],y:op.pts[i][1]},thickness:op.w,color:hexRgb(op.color),lineCap:PDFLib.LineCapStyle.Round})}
         else if(op.type==='img'){const im=await embed(op.img),r=op.rot*Math.PI/180;page.drawImage(im,{x:op.x+Math.sin(r)*op.h,y:op.y-Math.cos(r)*op.h,width:op.w,height:op.h,rotate:degrees(op.rot)})}
         else if(op.type==='rep'){const a=op.ang,d=[Math.cos(a),Math.sin(a)],pp=[-Math.sin(a),Math.cos(a)],s=op.size;page.drawRectangle({x:op.x-pp[0]*.28*s-d[0]*.6,y:op.y-pp[1]*.28*s-d[1]*.6,width:op.w+1.2,height:1.3*s,color:hexRgb(op.bg),rotate:degrees(a*180/Math.PI),borderWidth:0});await drawTextLine(doc,page,op.text,op.x,op.y,s,a*180/Math.PI,op.fam,op.bold,op.fg,font)}
+        else if(op.type==='note')await drawNote(doc,page,op,font);
+        else if(op.type==='redact'){}
         else if(op.type==='text'){const r=op.rot*Math.PI/180,dn=[Math.sin(r),-Math.cos(r)];const ls=op.text.split('\n');for(let i=0;i<ls.length;i++)await drawTextLine(doc,page,ls[i],op.x+dn[0]*(.9+i*1.25)*op.size,op.y+dn[1]*(.9+i*1.25)*op.size,op.size,op.rot,op.fam,op.bold,op.color,font)}}}
+    if(PD.meta.title)doc.setTitle(PD.meta.title,{showInWindowTitleBar:true});if(PD.meta.lang)doc.catalog.set(PDFLib.PDFName.of('Lang'),PDFLib.PDFString.of(PD.meta.lang));
     let needApp=false;const names=Object.keys(PD.form);
     if(names.length){const form=doc.getForm();for(const n of names){const v=PD.form[n];try{const f=form.getField(n);
         if(f instanceof PDFLib.PDFTextField){f.setText(String(v));try{(await font('sans-serif',false)).encodeText(String(v))}catch(e){needApp=true}}
@@ -226,5 +235,22 @@ async function savePdf(o){
       if(needApp)form.acroForm.dict.set(PDFLib.PDFName.of('NeedAppearances'),PDFLib.PDFBool.True)}
     let bytes;try{bytes=await doc.save({updateFieldAppearances:!needApp})}catch(e){if(names.length){doc.getForm().acroForm.dict.set(PDFLib.PDFName.of('NeedAppearances'),PDFLib.PDFBool.True)}bytes=await doc.save({updateFieldAppearances:false})}
     let name=(o.name||S.name).replace(/[\\/:*?"<>|]/g,'');if(!/\.pdf$/i.test(name))name=name.replace(/\.[a-z0-9]+$/i,'')+'.pdf';S.saveName=name;
-    await download(name,new Blob([bytes],{type:'application/pdf'}));S.savedAt=PU.st.length;say('celebrate',t('saved',{n:name}))}
+    await download(name,new Blob([bytes],{type:'application/pdf'}));S.savedAt=PU.st.length;say('celebrate',flat?t('savedRedact',{n:name}):t('saved',{n:name}))}
   catch(err){console.error(err);if(err&&err.code==='declined')say('think',t('declined'));else say('question',t('saveFail'),true)}}
+
+/* ---------- notes, safe redaction ---------- */
+function pdfNote(text,author,multi){const pg=curPage(),vp=pg._vp,sc=vp.scale;let x,y;
+  if(PDV.lastPt&&PDV.lastPt.pid===pg.id){x=PDV.lastPt.x+8;y=PDV.lastPt.y+8}else{const el=PDV.els.get(pg.id),vis=el.getBoundingClientRect();x=vp.width-230*sc;y=Math.max(20,Math.min(vp.height-120*sc,(innerHeight*.3-vis.top)))}
+  const nw=multi?230:200;x=Math.max(4,Math.min(x,vp.width-nw*sc-6));const lines=text.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/(nw/5.2))),0);PDV.lastPt={pid:pg.id,x:x-8,y:y+(lines*12.5+20)*sc};const [px,py]=vp.convertToPdfPoint(x,y);pcp();const o={id:PD.seq++,type:'note',pid:pg.id,x:px,y:py,rot:pg._R,w:nw,text,author};PD.ops.push(o);PDV.selOp=o.id;drawOverlay(pg);pdfChanged()}
+function wrapLines(text,f,size,maxW){const out=[];for(const para of text.split('\n')){let line='';for(const w of para.split(/(\s+)/)){const tryL=line+w;let wd;try{wd=f.widthOfTextAtSize(tryL,size)}catch(e){wd=tryL.length*size*.55}if(wd>maxW&&line.trim()){out.push(line.trimEnd());line=w.trimStart()}else line=tryL}out.push(line.trimEnd())}return out}
+async function drawNote(doc,page,op,font){const f=await font('sans-serif',false),s=10,pad=6,r=op.rot*Math.PI/180,dn=[Math.sin(r),-Math.cos(r)],d=[Math.cos(r),Math.sin(r)];
+  const lines=wrapLines(op.text,f,s,op.w-pad*2),h=lines.length*s*1.25+pad*2;
+  page.drawRectangle({x:op.x+dn[0]*h,y:op.y+dn[1]*h,width:op.w,height:h,color:PDFLib.rgb(1,.965,.76),borderColor:PDFLib.rgb(.88,.69,0),borderWidth:.8,rotate:PDFLib.degrees(op.rot)});
+  for(let i=0;i<lines.length;i++)await drawTextLine(doc,page,lines[i],op.x+d[0]*pad+dn[0]*(pad+s*.95+i*s*1.25),op.y+d[1]*pad+dn[1]*(pad+s*.95+i*s*1.25),s,op.rot,'sans-serif',false,'#3d3200',font);
+  const ctx=doc.context,an=ctx.obj({Type:'Annot',Subtype:'Text',Rect:[op.x-2,op.y+2,op.x+14,op.y+18],Contents:PDFLib.PDFHexString.fromText(op.text),T:PDFLib.PDFHexString.fromText(op.author||'Reviewer'),Name:'Comment',C:[1,.85,0],F:4,Open:false});page.node.addAnnot(ctx.register(an))}
+async function flattenPage(doc,k,pg,mine){const p=await PD.js[pg.src.d].getPage(pg.src.i+1),view=p.view,W=view[2]-view[0],H=view[3]-view[1],sc=2.5;
+  const vp=p.getViewport({scale:sc,rotation:0}),cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  await p.render({canvasContext:ctx,viewport:vp,annotationMode:pdfjsLib.AnnotationMode.ENABLE}).promise;ctx.fillStyle='#000';
+  for(const o of mine)if(o.type==='redact'){const r=vp.convertToViewportRectangle([o.x1,o.y1,o.x2,o.y2]);ctx.fillRect(Math.min(r[0],r[2]),Math.min(r[1],r[3]),Math.abs(r[2]-r[0]),Math.abs(r[3]-r[1]))}
+  const im=await doc.embedJpg(dataBytes(cv.toDataURL('image/jpeg',.9)));const old=doc.getPage(k),rot=old.getRotation().angle;
+  const np=doc.insertPage(k,[W,H]);np.setMediaBox(view[0],view[1],W,H);np.drawImage(im,{x:view[0],y:view[1],width:W,height:H});np.setRotation(PDFLib.degrees(rot));doc.removePage(k+1);return np}

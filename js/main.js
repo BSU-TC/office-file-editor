@@ -92,7 +92,7 @@ $('#findBar').onsubmit=async e=>{e.preventDefault();const f=$('#fFind').value,rp
 /* ---------- save ---------- */
 function openSave(){if(!S)return;if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#gw'))document.activeElement.blur();$('#sName').value=S.saveName||S.name;$('#sTrack').checked=store.get('ofe-track')==='1';$('#sAuthor').value=store.get('ofe-author')||'';$('#saveDlg').showModal()}
 $('#saveBtn').onclick=openSave;
-$('#sGo').onclick=()=>{const o={name:$('#sName').value.trim(),track:S.kind==='docx'&&$('#sTrack').checked,author:$('#sAuthor').value.trim()};store.set('ofe-track',$('#sTrack').checked?'1':'0');if(o.author)store.set('ofe-author',o.author);$('#saveDlg').close();doSave(o)};
+$('#sGo').onclick=()=>{const o={name:$('#sName').value.trim(),track:S.kind==='docx'&&$('#sTrack').checked,author:$('#sAuthor').value.trim(),safe:S.kind==='pdf'&&$('#sSafe').checked};store.set('ofe-track',$('#sTrack').checked?'1':'0');if(o.author)store.set('ofe-author',o.author);$('#saveDlg').close();doSave(o)};
 async function doSave(o){if(S.kind==='pdf')return savePdf(o);say('check',t('making'),true);
   try{if(S.kind==='xlsx'&&S.touched.size)await finishXlsx();if(S.kind==='pptx')await finishPptx();
     const date=new Date().toISOString().replace(/\.\d+Z$/,'Z');
@@ -105,7 +105,11 @@ async function doSave(o){if(S.kind==='pdf')return savePdf(o);say('check',t('maki
 /* ---------- other toolbar actions ---------- */
 $('#panelBtn').onclick=()=>$('#panel').classList.contains('open')?$('#panel').classList.remove('open'):openPanel('chg');
 $('#countBtn').onclick=()=>openPanel('chg');
-$('#tabChg').onclick=()=>openPanel('chg');$('#tabCmt').onclick=()=>openPanel('cmt');$('#panelX').onclick=()=>$('#panel').classList.remove('open');
+$('#tabChg').onclick=()=>openPanel('chg');$('#tabCmt').onclick=()=>openPanel('cmt');$('#tabA11y').onclick=()=>openPanel('a11y');$('#tabFb').onclick=()=>openPanel('fb');
+$('#a11yBtn').onclick=()=>openPanel('a11y');$('#fbBtn').onclick=()=>openPanel('fb');
+$('#plist').addEventListener('click',e=>{if(pTab==='a11y')a11yClick(e);else if(pTab==='fb')fbClick(e)});
+['change','input'].forEach(ev=>$('#plist').addEventListener(ev,e=>{if(pTab==='fb')fbChange(e)}));
+$('#pStyle').onchange=e=>{if(e.target.value)setParaStyle(e.target.value)};$('#panelX').onclick=()=>$('#panel').classList.remove('open');
 $('#plist').onclick=e=>{const rv=e.target.closest('[data-rev]');if(rv){revertOne(PL[+rv.dataset.rev]);return}const cd=e.target.closest('[data-cid]');if(cd){deleteComment(cd.dataset.cid);return}
   const it=e.target.closest('.pitem');if(!it)return;if(it.dataset.i!=null)jump(PL[+it.dataset.i]);else if(it.dataset.cmt!=null){const r=all(S.docs.get(S.main),'w','commentReference').find(x=>x.getAttributeNS(NS.w,'id')===it.dataset.cmt);if(r)flashRow(R.get(nearestP(r,'w')))}};
 $('#trBtn').onclick=openTr;$('#trGo').onclick=runTr;$('#trStop').onclick=()=>{trStop=true;$('#trDlg').close()};

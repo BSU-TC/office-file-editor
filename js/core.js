@@ -47,7 +47,7 @@ function ctDefault(ct,ext,type){if(all(ct,'ct','Default').some(o=>(at(o,'Extensi
 /* ---------- dirty tracking, change marks ---------- */
 function dirty(p){S.touched.add(p);scheduleAuto()}
 function changedList(){const out=[];for(const [p,d] of S.docs){if(p.endsWith('.rels')||p.startsWith('['))continue;for(const el of d.querySelectorAll('[ofechg]'))out.push({el,p})}return out}
-function count(){if(!S)return;const n=S.kind==='pdf'?pdfCount():changedList().length;$('#countBtn').textContent=n?t('edits',{n}):t('noEdits');if($('#panel').classList.contains('open'))renderPanel()}
+function count(){if(!S)return;const n=S.kind==='pdf'?pdfCount():changedList().length;$('#countBtn').textContent=n?t('edits',{n}):t('noEdits');if($('#panel').classList.contains('open')&&!['a11y','fb'].includes(pTab))renderPanel()}
 function markP(p,f){if(!p.hasAttribute('ofechg')){p.setAttribute('ofeo',textOf(p,f));p.setAttribute('ofechg','1')}}
 function markEl(el,orig){if(!el.hasAttribute('ofechg')){if(orig!=null)el.setAttribute('ofeo',orig);el.setAttribute('ofechg','1')}}
 

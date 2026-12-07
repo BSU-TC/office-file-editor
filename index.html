@@ -223,6 +223,8 @@ label.chk input{width:20px;height:20px}
       <button class="ghost ib" id="redoBtn" type="button" data-tt="redo"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="ghost" id="findBtn" type="button" data-t="find">Find and replace</button>
       <button class="ghost" id="panelBtn" type="button" data-t="changes">Changes</button>
+      <button class="ghost" id="a11yBtn" type="button" data-t="tabA11y">Accessibility</button>
+      <button class="ghost" id="fbBtn" type="button" data-k="docx pdf" data-t="tabFb">Feedback</button>
       <button class="ghost" id="trBtn" type="button" data-k="docx pptx xlsx" data-t="aiTranslate">AI translate</button>
       <button class="ghost" id="printBtn" type="button" data-t="print">Print / PDF</button>
       <button class="ghost" id="revertBtn" type="button" data-t="revert">Revert</button>
@@ -236,6 +238,7 @@ label.chk input{width:20px;height:20px}
       <button class="ghost ptool" type="button" data-ptool="white" data-t="pWhite">White-out</button>
       <button class="ghost ptool" type="button" data-ptool="hl" data-t="pHl">Highlight</button>
       <button class="ghost ptool" type="button" data-ptool="draw" data-t="pDraw">Draw</button>
+      <button class="ghost ptool" type="button" data-ptool="redact" data-t="pRedact">Redact</button>
       <span class="sep"></span>
       <select id="pSize" data-tt="pSizeT" class="psize"><option value="8">8 pt</option><option value="9">9 pt</option><option value="10">10 pt</option><option value="11">11 pt</option><option value="12">12 pt</option><option value="14" selected>14 pt</option><option value="16">16 pt</option><option value="18">18 pt</option><option value="20">20 pt</option><option value="24">24 pt</option><option value="28">28 pt</option><option value="32">32 pt</option><option value="40">40 pt</option><option value="48">48 pt</option><option value="60">60 pt</option><option value="72">72 pt</option></select>
       <button class="ghost ib" type="button" id="pBold" aria-pressed="false" data-tt="tBold" style="font-weight:800">B</button>
@@ -254,6 +257,7 @@ label.chk input{width:20px;height:20px}
       <span class="sep" data-k="docx pptx xlsx"></span>
       <button class="ghost" type="button" id="refineBtn" data-k="docx pptx xlsx" data-t="aiRefine">AI refine</button>
       <span class="sep" data-k="docx"></span>
+      <select id="pStyle" class="psize" data-k="docx" data-tt="pStyleT"><option value="" data-t="pStyleT">Paragraph style</option><option value="normal" data-t="stNormal">Normal text</option><option value="title" data-t="stTitle">Title</option><option value="h1" data-t="stH1">Heading 1</option><option value="h2" data-t="stH2">Heading 2</option><option value="h3" data-t="stH3">Heading 3</option></select>
       <button class="ghost" type="button" id="cmtBtn" data-k="docx" data-t="addCmt">Comment</button>
       <button class="ghost ib" type="button" id="pUpBtn" data-k="docx" data-tt="pUp"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <button class="ghost ib" type="button" id="pDownBtn" data-k="docx" data-tt="pDown"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
@@ -386,6 +390,21 @@ label.chk input{width:20px;height:20px}
 .pitem .acts{margin-top:6px;display:flex;gap:6px}
 .pitem .acts button{min-height:32px;padding:0 10px;font-size:13px;background:transparent;border:1px solid var(--line)}
 .empty{color:var(--mute);text-align:center;padding:30px 10px}
+.panel header{flex-wrap:wrap}
+.axhead{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:4px}.axhead button{min-height:36px}
+.ax{border-left-width:5px}.ax-err{border-left-color:#c62828}.ax-warn{border-left-color:#e0a800}.ax-info{border-left-color:#5b6480}
+.ax small{text-transform:none}.ax-err small{color:#c62828}.ax-warn small{color:#9a6b00}
+.axd{color:var(--mute);font-size:13px;margin:2px 0 0}
+.axfix{margin-top:6px}.axfix input{width:100%;min-height:38px!important;font-size:14px!important}
+.fbsec{border:1px solid var(--line);border-radius:12px;padding:12px}.fbsec h4{margin:0 0 4px;font-size:15px}
+.bank{display:grid;gap:6px;margin-top:8px}.bk{display:flex;gap:4px}
+.bkb{flex:1;text-align:left;background:var(--bg);border:1px solid var(--line);min-height:38px;font-weight:400;font-size:14px;padding:6px 10px;line-height:1.35}
+.bkb:hover{border-color:var(--sun)}.bkx{background:transparent;min-height:38px;padding:0 10px;font-size:18px;color:var(--mute)}
+.rubrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px;align-items:center;margin:6px 0;font-size:14px}.rubrow select{min-height:38px;font-size:14px}
+.rubtot{font-weight:700;margin:8px 0}
+#plist textarea{min-height:70px;font-size:14px}
+.op-note .tx{background:#fff6c2;border:1px solid #e0b000;border-radius:4px;color:#3d3200;white-space:pre-wrap;line-height:1.25;font-family:Helvetica,Arial,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.op-redact{cursor:move}
 dialog{border:0;border-radius:18px;padding:22px;background:var(--card);color:var(--ink);width:min(460px,92vw);box-shadow:0 30px 80px rgba(10,20,50,.35)}
 dialog::backdrop{background:rgba(10,15,35,.45)}
 dialog h2{margin:0 0 12px;font-size:21px}
@@ -404,6 +423,8 @@ dialog .small{color:var(--mute);font-size:13px;margin:10px 0 0}
   <header>
     <button type="button" id="tabChg" aria-pressed="true" data-t="changes">Changes</button>
     <button type="button" id="tabCmt" aria-pressed="false" data-t="comments" data-k="docx">Comments</button>
+    <button type="button" id="tabA11y" aria-pressed="false" data-t="tabA11y">Accessibility</button>
+    <button type="button" id="tabFb" aria-pressed="false" data-k="docx pdf" data-t="tabFb">Feedback</button>
     <button type="button" class="x" id="panelX" aria-label="Close">&times;</button>
   </header>
   <div class="plist" id="plist"></div>
@@ -418,6 +439,7 @@ dialog .small{color:var(--mute);font-size:13px;margin:10px 0 0}
     <label for="sAuthor" data-t="author">Reviewer name</label>
     <input type="text" id="sAuthor">
   </div>
+  <div data-k="pdf"><label class="chk"><input type="checkbox" id="sSafe"><span data-t="sSafe">Also turn pages with changed text into images</span></label><p class="small" data-t="sSafeP">Redacted pages always become images.</p></div>
   <div class="acts"><button class="ghost" type="button" data-close data-t="cancel">Cancel</button><button class="prim" type="button" id="sGo" data-t="save">Save</button></div>
 </dialog>
 
@@ -499,6 +521,8 @@ dialog .small{color:var(--mute);font-size:13px;margin:10px 0 0}
 <script src="js/xlsx.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/pdf.js"></script>
+<script src="js/a11y.js"></script>
+<script src="js/feedback.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
